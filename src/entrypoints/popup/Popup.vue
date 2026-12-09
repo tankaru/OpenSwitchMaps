@@ -21,14 +21,14 @@
   </div>
 </template>
 <script>
-const _ = require('lodash');
-const browser = require("webextension-polyfill");
-const {getLatLonZoom, getAllMaps} = require('../maps');
-const storage = require('../options/storage');
+import _ from 'lodash';
+import { browser } from 'wxt/browser';
+import { getLatLonZoom, getAllMaps } from '../../maps';
+import * as storage from '../../storage';
 function normalizeLon(lon) {
   return ((((Number(lon) + 180) % 360) + 360) % 360) - 180;
 };
-module.exports = {
+export default {
   computed: {
     columns() {
       const enabledMaps = _.filter(getAllMaps(), map => storage.observableEnabledMaps[map.name]);
@@ -37,27 +37,23 @@ module.exports = {
   },
   methods: {
     openMapInCurrentTab(map) {
-		if (storage.observablePreferences['alwaysOpenInNewTab']){//
-			this.openMapInOtherTab(map);
-			return;
-		}
-		this.open(map, mapUrl => 'window.location.href =' + JSON.stringify(mapUrl) + ';');
+      if (storage.observablePreferences['alwaysOpenInNewTab']) {
+        this.openMapInOtherTab(map);
+        return;
+      }
+      this.open(map, (tab, mapUrl) => browser.tabs.update(tab.id, { url: mapUrl }));
     },
     openMapInOtherTab(map) {
-      this.open(map, mapUrl => 'window.open(' + JSON.stringify(mapUrl) + ', "_blank", "noreferrer");');
+      this.open(map, (tab, mapUrl) => browser.tabs.create({ url: mapUrl, index: tab.index + 1 }));
     },
-    open(map, getCode) {
-      chrome.tabs.query({
-        active: true,
-        currentWindow: true
-      }, function(tabs) {
-        const tab = tabs[0];
-        const [lat, lon, zoom, extra] = getLatLonZoom(tab.url);
-        const mapUrl = map.getUrl(lat, normalizeLon(lon), Math.round(Number(zoom)), extra);
-        const code = getCode(mapUrl);
-        chrome.tabs.executeScript(tab.id, {code});
-        window.close();
-      });
+    // Manifest V3 forbids executing code strings in pages (tabs.executeScript),
+    // so the map is opened through the tabs API instead.
+    async open(map, openUrl) {
+      const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+      const [lat, lon, zoom, extra] = getLatLonZoom(tab.url);
+      const mapUrl = map.getUrl(lat, normalizeLon(lon), Math.round(Number(zoom)), extra);
+      await openUrl(tab, mapUrl);
+      window.close();
     },
     openOptionsPage() {
       browser.runtime.openOptionsPage();
@@ -118,20 +114,20 @@ module.exports = {
 	vertical-align: top;
     white-space: nowrap;
 	width: 150px;
-	//float:left;
-	//clear:both;
+	/* float:left; */
+	/* clear:both; */
 	overflow: hidden;
   }
   
   #mapmenu {
 	display: grid;
 	grid-template-columns: 1fr 1fr 1fr;
-	//width: 450px;
-	//column-count: 3;
-  	//display:flex;
-	//flex-direction: row;
-	//flex-wrap: wrap;
-	//flex-flow: 3 wrap;
+	/* width: 450px; */
+	/* column-count: 3; */
+  	/* display:flex; */
+	/* flex-direction: row; */
+	/* flex-wrap: wrap; */
+	/* flex-flow: 3 wrap; */
 
   }
 </style>

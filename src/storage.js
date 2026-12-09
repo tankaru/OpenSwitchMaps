@@ -1,7 +1,7 @@
-const browser = require("webextension-polyfill");
-const _ = require('lodash');
-const Vue = require('vue').default;
-const {getAllMaps} = require('../maps');
+import _ from 'lodash';
+import { reactive } from 'vue';
+import { browser } from 'wxt/browser';
+import { getAllMaps } from './maps';
 
 const storage = browser.storage;
 const storageArea = storage.sync || storage.local;
@@ -14,17 +14,17 @@ const mapChecks = _.map(getAllMaps(), function (map){
 		return false;
 	};
 });
-const enabledMaps = Vue.observable(_.zipObject(mapNames, mapChecks));
-const preferences = Vue.observable({
+const enabledMaps = reactive(_.zipObject(mapNames, mapChecks));
+const preferences = reactive({
 	'alwaysOpenInNewTab': false,
 });
 
 init();
 
-module.exports = {
+export {
   init,
-  observableEnabledMaps: enabledMaps,
-  observablePreferences: preferences,
+  enabledMaps as observableEnabledMaps,
+  preferences as observablePreferences,
   setMapEnabled,
   setPreference,
 };
@@ -41,14 +41,15 @@ function init() {
 
 function setMapEnabled(map, enabled) {
   enabledMaps[map.name] = enabled;
-  storageArea.set({enabledMaps});
+  storageArea.set({enabledMaps: {...enabledMaps}});
 }
 function setPreference(item, preference) {
 	preferences[item] = preference;
-	storageArea.set({preferences});
+	storageArea.set({preferences: {...preferences}});
 }
 
 function onChanged(changes) {
-  _.extend(enabledMaps, changes.enabledMaps.newValue);
-  _.extend(preferences, changes.preferences.newValue);
+  // Only one of the keys changes at a time, so guard against undefined.
+  if (changes.enabledMaps) _.extend(enabledMaps, changes.enabledMaps.newValue);
+  if (changes.preferences) _.extend(preferences, changes.preferences.newValue);
 }

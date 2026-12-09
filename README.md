@@ -16,12 +16,18 @@ Greatly contributed by jazzzz. Thanks!
 + [Chrome webstore](https://chrome.google.com/webstore/detail/openswitchmaps/cfkddjlocfecchnemnnmmpdjcohgmkij)
 + [Firefox addon center](https://addons.mozilla.org/firefox/addon/openswitchmaps/)
 ### from source code
-This extention uses Node.js
+This extension uses Node.js (20 or later) and [WXT](https://wxt.dev/). It is built as Manifest V3 for both Chrome and Firefox.
 1. Install Node.js
-1. Install the dependencies: npm install
-1. Build the extension: npm run build
-1. The extension is built in the `dist` directory
-1. Add to your Chrome/Firefox 
+1. Install the dependencies: `npm install`
+1. Build the extension:
+    + Chrome: `npm run build` → `dist/chrome-mv3`
+    + Firefox: `npm run build:firefox` → `dist/firefox-mv3`
+1. Add to your browser
+    + Chrome: open `chrome://extensions`, turn on Developer mode, then "Load unpacked" and choose `dist/chrome-mv3`
+    + Firefox: open `about:debugging#/runtime/this-firefox`, then "Load Temporary Add-on" and choose `dist/firefox-mv3/manifest.json`
+1. Store packages: `npm run zip` / `npm run zip:firefox` (zip files are written to `dist`)
+
+For development with auto reload: `npm run dev` (Chrome) / `npm run dev:firefox` (Firefox)
 
 ## How to use
 1. Open Google map, for example
