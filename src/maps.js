@@ -1,6 +1,6 @@
-const _ = require('lodash');
+import _ from 'lodash';
 
-module.exports = {
+export {
   getAllMaps,
   isMatchingAMap,
   getLatLonZoom,
@@ -23,11 +23,16 @@ function getLatLonZoom(url) {
 
 //------------ replace below here -------------
 
+// The background service worker has no `screen`, so fall back to a typical height.
+function screenHeight() {
+  return (typeof screen !== 'undefined' && screen.availHeight) || 1080;
+}
+
 function bboxToLatLonZoom(minlon, minlat, maxlon, maxlat) {
   const lon = (Number(minlon) + Number(maxlon)) / 2.0;
   const lat = (Number(minlat) + Number(maxlat)) / 2.0;
   const part = (Number(maxlat) - Number(minlat)) / 360.0;
-  const height = screen.availHeight;
+  const height = screenHeight();
   const tile_part = part * 256 / height;
   const zoom = Math.log(tile_part) / Math.log(0.5); //0.5^zoom=part
   return [lat, lon, zoom];
@@ -41,7 +46,7 @@ function normalizeLon(lon) {
 
 function latLonZoomToBbox(lat, lon, zoom) {
   const tile_part = Math.pow(0.5, zoom);
-  const part = tile_part * screen.availHeight / 256;
+  const part = tile_part * screenHeight() / 256;
   const minlon = Number(lon) - 360 * part / 2;
   const maxlon = Number(lon) + 360 * part / 2;
   const minlat = Number(lat) - 180 * part / 2;
